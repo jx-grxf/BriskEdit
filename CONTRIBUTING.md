@@ -14,15 +14,17 @@ Thanks for helping improve BriskEdit. This project is a native macOS developer t
 
 ```bash
 brew install xcodegen
-xcodegen
-xcodebuild -project BriskEdit.xcodeproj -scheme BriskEdit -configuration Debug build
-./script/build_and_run.sh
+./script/build_and_run.sh              # generate the project, build, launch
+./script/build_and_run.sh build-only   # build without launching
+xcodebuild test -project BriskEdit.xcodeproj -scheme BriskEdit -destination 'platform=macOS' \
+  -onlyUsePackageVersionsFromResolvedFile -skipPackageUpdates
 ```
 
-Requires macOS 26 or newer with Xcode 26+. The `project.yml` is the source of truth; the generated `.xcodeproj` is ignored. Regenerate after touching `project.yml`.
+Building requires Xcode 26 or newer; the app itself runs on macOS 15 and later. The `project.yml` is the source of truth; the generated `.xcodeproj` is ignored. After touching `project.yml` or adding files, regenerate it with `./script/prepare_xcode_project.sh`, which also installs the committed SwiftPM lock.
 
 ## Pull Request Guidelines
 
+- Open pull requests against `dev`. `main` only takes release pull requests from `dev` and `hotfix/*` branches; see [`docs/release.md`](docs/release.md).
 - Keep PRs focused on one behavior or documentation area.
 - Explain the user-facing impact and the validation you ran.
 - Add or update tests when changing document, workspace, or run-resolution behavior.

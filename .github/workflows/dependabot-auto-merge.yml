@@ -1,10 +1,10 @@
 name: Dependabot auto-merge
 
 # Auto-merges Dependabot minor/patch updates once all required checks pass.
-# Major bumps are left open for manual review. Uses pull_request_target so the
-# token has the write access Dependabot-triggered runs otherwise lack; no PR code
-# is checked out or executed here, only metadata is read and auto-merge enabled.
-on: pull_request_target
+# Major bumps are left open for manual review. Dependabot runs get a read-only
+# token by default, so the job requests the write access it needs. GitHub blocks
+# pull_request_target on public repositories by default.
+on: pull_request
 
 permissions:
   contents: write
@@ -12,8 +12,9 @@ permissions:
 
 jobs:
   auto-merge:
-    if: github.actor == 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Fetch Dependabot metadata
         id: meta

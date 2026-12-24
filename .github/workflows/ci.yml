@@ -27,6 +27,34 @@ defaults:
     shell: bash
 
 jobs:
+  scope:
+    name: Scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+
+      # Pull requests that only touch documentation or promo files skip the macOS
+      # jobs. The exclusions match the docs-only check in nightly.yml.
+      - name: Decide whether the app is affected
+        id: scope
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          app=true
+          if [[ -n "$PR_BASE_SHA" ]]; then
+            changed="$(git diff --name-only "$PR_BASE_SHA"...HEAD -- . \
+              ':(exclude)docs/' ':(exclude)promo/' ':(exclude).github/assets/' ':(exclude)*.md')"
+            [[ -n "$changed" ]] || app=false
+          fi
+          echo "app=$app" | tee -a "$GITHUB_OUTPUT"
+
   hygiene:
     name: Hygiene
     runs-on: ubuntu-24.04
@@ -163,6 +191,8 @@ jobs:
 
   tests:
     name: Tests
+    needs: scope
+    if: needs.scope.outputs.app == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -238,7 +268,8 @@ jobs:
 
   package:
     name: Package smoke test
-    if: ${{ !inputs.skip-package-smoke-test }}
+    needs: scope
+    if: ${{ needs.scope.outputs.app == 'true' && !inputs.skip-package-smoke-test }}
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -311,9 +342,10 @@ jobs:
     # Aggregate gate for branch protection: the `main` ruleset requires a single
     # `build` status check. This job reports green only when every CI job above
     # has passed. `always()` lets it run even when an upstream job fails, and
-    # skipped jobs (dependency-review is pull-request only, the package smoke test
-    # is skipped inside the nightly workflow) are tolerated.
-    needs: [hygiene, secrets, dependency-review, promo, tests, package]
+    # skipped jobs (dependency-review is pull-request only, the macOS jobs skip
+    # docs and promo changes, the package smoke test is skipped inside the nightly
+    # workflow) are tolerated.
+    needs: [scope, hygiene, secrets, dependency-review, promo, tests, package]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
