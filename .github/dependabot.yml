@@ -41,3 +41,18 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  # Security updates always target the default branch and ignore entries with a
+  # target-branch. This entry only groups them: npm audit in CI fails while any
+  # high advisory is open, so single-package fixes can never pass on their own.
+  - package-ecosystem: "npm"
+    directory: "/promo"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    labels:
+      - "dependencies"
+    groups:
+      promo-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
